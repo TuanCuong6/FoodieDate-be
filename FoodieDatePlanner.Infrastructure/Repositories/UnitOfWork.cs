@@ -14,7 +14,7 @@ public class UnitOfWork : IUnitOfWork
 
     public IAreaRepository Areas { get; }
     public IRestaurantRepository Restaurants { get; }
-    public IPlanRepository Plans { get; }
+    public Domain.Interfaces.IPlanRepository Plans { get; }
     public IUserRepository Users { get; }
 
     public UnitOfWork(ApplicationDbContext context)

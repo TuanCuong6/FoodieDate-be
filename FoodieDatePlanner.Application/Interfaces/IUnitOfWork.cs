@@ -1,3 +1,5 @@
+using FoodieDatePlanner.Domain.Interfaces;
+
 namespace FoodieDatePlanner.Application.Interfaces;
 
 /// <summary>
@@ -7,7 +9,7 @@ public interface IUnitOfWork : IDisposable
 {
     IAreaRepository Areas { get; }
     IRestaurantRepository Restaurants { get; }
-    IPlanRepository Plans { get; }
+    Domain.Interfaces.IPlanRepository Plans { get; }
     IUserRepository Users { get; }
     
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

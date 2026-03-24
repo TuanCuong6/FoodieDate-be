@@ -1,15 +1,18 @@
 using FoodieDatePlanner.Application.DTOs.Plan;
-using FoodieDatePlanner.Domain.Enums;
 
-namespace FoodieDatePlanner.Application.Interfaces;
-
-public interface IPlanService
+namespace FoodieDatePlanner.Application.Interfaces
 {
-    Task<IEnumerable<PlanDto>> GetPlansByCoupleAsync(int coupleId, CancellationToken cancellationToken = default);
-    Task<IEnumerable<PlanDto>> GetPlansByDateRangeAsync(int coupleId, DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default);
-    Task<PlanDto> GetPlanByIdAsync(int id, CancellationToken cancellationToken = default);
-    Task<PlanDto> CreatePlanAsync(int coupleId, int userId, CreatePlanDto dto, CancellationToken cancellationToken = default);
-    Task<PlanDto> UpdatePlanAsync(int id, UpdatePlanDto dto, CancellationToken cancellationToken = default);
-    Task DeletePlanAsync(int id, CancellationToken cancellationToken = default);
-    Task<PlanDto> MarkAsCompletedAsync(int id, CancellationToken cancellationToken = default);
+    public interface IPlanService
+    {
+        Task<PlanDto?> GetPlanByIdAsync(int id);
+        Task<IEnumerable<PlanDto>> GetPlansByCoupleIdAsync(int coupleId, string? status = null);
+        Task<IEnumerable<PlanDto>> GetUpcomingPlansAsync(int coupleId);
+        Task<IEnumerable<PlanDto>> GetPlansByDateRangeAsync(int coupleId, DateTime startDate, DateTime endDate);
+        Task<PlanDto> CreatePlanAsync(CreatePlanDto dto);
+        Task<PlanDto?> UpdatePlanAsync(int id, UpdatePlanDto dto);
+        Task<bool> DeletePlanAsync(int id);
+        Task<PlanDto?> MarkAsCompletedAsync(int id);
+        Task<PlanDto?> MarkAsCancelledAsync(int id);
+        Task<int?> RandomRestaurantAsync(int coupleId);
+    }
 }
