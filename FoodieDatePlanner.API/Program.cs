@@ -41,6 +41,7 @@ builder.Services.AddScoped<IAreaService, AreaService>();
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
 builder.Services.AddScoped<IPlanService, PlanService>();
 builder.Services.AddScoped<IVisitHistoryService, VisitHistoryService>();
+builder.Services.AddScoped<IStatisticsService, StatisticsService>();
 
 // CORS
 builder.Services.AddCors(options =>
