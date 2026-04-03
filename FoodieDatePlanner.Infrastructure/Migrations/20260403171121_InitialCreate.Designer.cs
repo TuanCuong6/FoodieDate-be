@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace FoodieDatePlanner.Infrastructure.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260320130550_InitialCreate")]
+    [Migration("20260403171121_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -43,6 +43,9 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                         .HasColumnType("varchar(100)")
                         .HasColumnName("name");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CoupleId", "Name")
@@ -66,6 +69,9 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<int>("User1Id")
                         .HasColumnType("int")
@@ -97,13 +103,12 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<int>("CreatedBy")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CreatorId")
-                        .HasColumnType("int");
+                        .HasColumnType("int")
+                        .HasColumnName("CreatedBy");
 
                     b.Property<string>("Notes")
-                        .HasColumnType("longtext");
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<DateTime>("PlanDate")
                         .HasColumnType("datetime(6)");
@@ -117,15 +122,16 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CoupleId");
 
-                    b.HasIndex("CreatorId");
-
                     b.HasIndex("RestaurantId");
 
-                    b.ToTable("Plans");
+                    b.ToTable("Plans", (string)null);
                 });
 
             modelBuilder.Entity("FoodieDatePlanner.Domain.Entities.Restaurant", b =>
@@ -189,6 +195,9 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                         .HasColumnType("varchar(20)")
                         .HasColumnName("status");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AreaId");
@@ -229,6 +238,9 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                         .HasColumnType("varchar(255)")
                         .HasColumnName("password");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
@@ -252,8 +264,20 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("PhotoUrl")
+                        .HasColumnType("longtext");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("int");
+
                     b.Property<int>("RestaurantId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Review")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<DateTime>("VisitDate")
                         .HasColumnType("datetime(6)");
@@ -299,29 +323,17 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
 
             modelBuilder.Entity("FoodieDatePlanner.Domain.Entities.Plan", b =>
                 {
-                    b.HasOne("FoodieDatePlanner.Domain.Entities.Couple", "Couple")
+                    b.HasOne("FoodieDatePlanner.Domain.Entities.Couple", null)
                         .WithMany("Plans")
                         .HasForeignKey("CoupleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("FoodieDatePlanner.Domain.Entities.User", "Creator")
-                        .WithMany("CreatedPlans")
-                        .HasForeignKey("CreatorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("FoodieDatePlanner.Domain.Entities.Restaurant", "Restaurant")
+                    b.HasOne("FoodieDatePlanner.Domain.Entities.Restaurant", null)
                         .WithMany("Plans")
                         .HasForeignKey("RestaurantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Couple");
-
-                    b.Navigation("Creator");
-
-                    b.Navigation("Restaurant");
                 });
 
             modelBuilder.Entity("FoodieDatePlanner.Domain.Entities.Restaurant", b =>
@@ -398,8 +410,6 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                     b.Navigation("CouplesAsUser1");
 
                     b.Navigation("CouplesAsUser2");
-
-                    b.Navigation("CreatedPlans");
 
                     b.Navigation("CreatedRestaurants");
                 });

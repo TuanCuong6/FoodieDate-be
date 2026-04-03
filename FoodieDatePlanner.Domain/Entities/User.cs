@@ -13,5 +13,5 @@ public class User : BaseEntity
     public virtual ICollection<Couple> CouplesAsUser1 { get; set; } = new List<Couple>();
     public virtual ICollection<Couple> CouplesAsUser2 { get; set; } = new List<Couple>();
     public virtual ICollection<Restaurant> CreatedRestaurants { get; set; } = new List<Restaurant>();
-    public virtual ICollection<Plan> CreatedPlans { get; set; } = new List<Plan>();
+    // Removed CreatedPlans to avoid shadow property UserId in Plans table
 }

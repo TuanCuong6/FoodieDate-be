@@ -14,9 +14,4 @@ public class Plan : BaseEntity
     public PlanStatus Status { get; set; } = PlanStatus.SapDi;
     public string? Notes { get; set; }
     public int CreatedBy { get; set; }
-    
-    // Navigation properties
-    public virtual Couple Couple { get; set; } = null!;
-    public virtual Restaurant Restaurant { get; set; } = null!;
-    public virtual User Creator { get; set; } = null!;
 }

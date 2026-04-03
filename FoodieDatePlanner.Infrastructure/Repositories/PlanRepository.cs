@@ -17,17 +17,12 @@ namespace FoodieDatePlanner.Infrastructure.Repositories
         public async Task<Plan?> GetByIdAsync(int id)
         {
             return await _context.Plans
-                .Include(p => p.Restaurant)
-                    .ThenInclude(r => r.Area)
-                .Include(p => p.Couple)
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
 
         public async Task<IEnumerable<Plan>> GetByCoupleIdAsync(int coupleId)
         {
             return await _context.Plans
-                .Include(p => p.Restaurant)
-                    .ThenInclude(r => r.Area)
                 .Where(p => p.CoupleId == coupleId)
                 .OrderByDescending(p => p.PlanDate)
                 .ToListAsync();
@@ -36,8 +31,6 @@ namespace FoodieDatePlanner.Infrastructure.Repositories
         public async Task<IEnumerable<Plan>> GetByStatusAsync(int coupleId, Domain.Enums.PlanStatus status)
         {
             return await _context.Plans
-                .Include(p => p.Restaurant)
-                    .ThenInclude(r => r.Area)
                 .Where(p => p.CoupleId == coupleId && p.Status == status)
                 .OrderByDescending(p => p.PlanDate)
                 .ToListAsync();
@@ -46,8 +39,6 @@ namespace FoodieDatePlanner.Infrastructure.Repositories
         public async Task<IEnumerable<Plan>> GetByDateRangeAsync(int coupleId, DateTime startDate, DateTime endDate)
         {
             return await _context.Plans
-                .Include(p => p.Restaurant)
-                    .ThenInclude(r => r.Area)
                 .Where(p => p.CoupleId == coupleId 
                     && p.PlanDate >= startDate 
                     && p.PlanDate <= endDate)
@@ -59,8 +50,6 @@ namespace FoodieDatePlanner.Infrastructure.Repositories
         {
             var today = DateTime.Today;
             return await _context.Plans
-                .Include(p => p.Restaurant)
-                    .ThenInclude(r => r.Area)
                 .Where(p => p.CoupleId == coupleId 
                     && p.Status == Domain.Enums.PlanStatus.SapDi
                     && p.PlanDate >= today)
@@ -73,8 +62,7 @@ namespace FoodieDatePlanner.Infrastructure.Repositories
             await _context.Plans.AddAsync(plan);
             await _context.SaveChangesAsync();
             
-            // Reload with includes
-            return await GetByIdAsync(plan.Id) ?? plan;
+            return plan;
         }
 
         public async Task<Plan> UpdateAsync(Plan plan)
@@ -83,8 +71,7 @@ namespace FoodieDatePlanner.Infrastructure.Repositories
             _context.Plans.Update(plan);
             await _context.SaveChangesAsync();
             
-            // Reload with includes
-            return await GetByIdAsync(plan.Id) ?? plan;
+            return plan;
         }
 
         public async Task<bool> DeleteAsync(int id)

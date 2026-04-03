@@ -27,7 +27,8 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     password = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    create_at = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    create_at = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -45,7 +46,8 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                     user2_id = table.Column<int>(type: "int", nullable: false),
                     couple_name = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    created_at = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    created_at = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -74,7 +76,8 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                     couple_id = table.Column<int>(type: "int", nullable: false),
                     name = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    created_at = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    created_at = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -112,7 +115,8 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     created_by = table.Column<int>(type: "int", nullable: false),
                     last_visit_date = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    created_at = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    created_at = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -149,11 +153,11 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                     PlanDate = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     PlanTime = table.Column<TimeSpan>(type: "time(6)", nullable: true),
                     Status = table.Column<int>(type: "int", nullable: false),
-                    Notes = table.Column<string>(type: "longtext", nullable: true)
+                    Notes = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedBy = table.Column<int>(type: "int", nullable: false),
-                    CreatorId = table.Column<int>(type: "int", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -170,12 +174,6 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                         principalTable: "restaurants",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_Plans_users_CreatorId",
-                        column: x => x.CreatorId,
-                        principalTable: "users",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
                 })
                 .Annotation("MySql:CharSet", "utf8mb4");
 
@@ -188,9 +186,15 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                     CoupleId = table.Column<int>(type: "int", nullable: false),
                     RestaurantId = table.Column<int>(type: "int", nullable: false),
                     VisitDate = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    Rating = table.Column<int>(type: "int", nullable: true),
+                    Review = table.Column<string>(type: "longtext", nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
                     Notes = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    PhotoUrl = table.Column<string>(type: "longtext", nullable: true)
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -230,11 +234,6 @@ namespace FoodieDatePlanner.Infrastructure.Migrations
                 name: "IX_Plans_CoupleId",
                 table: "Plans",
                 column: "CoupleId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Plans_CreatorId",
-                table: "Plans",
-                column: "CreatorId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Plans_RestaurantId",

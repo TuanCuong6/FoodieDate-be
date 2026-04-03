@@ -17,5 +17,7 @@ namespace FoodieDatePlanner.Application.DTOs.Plan
 
         [MaxLength(500, ErrorMessage = "Ghi chú không được vượt quá 500 ký tự")]
         public string? Notes { get; set; }
+
+        public int CreatedBy { get; set; }
     }
 }

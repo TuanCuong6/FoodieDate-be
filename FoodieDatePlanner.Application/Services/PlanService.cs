@@ -24,7 +24,7 @@ namespace FoodieDatePlanner.Application.Services
         public async Task<PlanDto?> GetPlanByIdAsync(int id)
         {
             var plan = await _planRepository.GetByIdAsync(id);
-            return plan != null ? MapToDto(plan) : null;
+            return plan != null ? await MapToDtoAsync(plan) : null;
         }
 
         public async Task<IEnumerable<PlanDto>> GetPlansByCoupleIdAsync(int coupleId, string? status = null)
@@ -47,19 +47,34 @@ namespace FoodieDatePlanner.Application.Services
                 plans = await _planRepository.GetByCoupleIdAsync(coupleId);
             }
 
-            return plans.Select(MapToDto);
+            var dtos = new List<PlanDto>();
+            foreach (var plan in plans)
+            {
+                dtos.Add(await MapToDtoAsync(plan));
+            }
+            return dtos;
         }
 
         public async Task<IEnumerable<PlanDto>> GetUpcomingPlansAsync(int coupleId)
         {
             var plans = await _planRepository.GetUpcomingPlansAsync(coupleId);
-            return plans.Select(MapToDto);
+            var dtos = new List<PlanDto>();
+            foreach (var plan in plans)
+            {
+                dtos.Add(await MapToDtoAsync(plan));
+            }
+            return dtos;
         }
 
         public async Task<IEnumerable<PlanDto>> GetPlansByDateRangeAsync(int coupleId, DateTime startDate, DateTime endDate)
         {
             var plans = await _planRepository.GetByDateRangeAsync(coupleId, startDate, endDate);
-            return plans.Select(MapToDto);
+            var dtos = new List<PlanDto>();
+            foreach (var plan in plans)
+            {
+                dtos.Add(await MapToDtoAsync(plan));
+            }
+            return dtos;
         }
 
         public async Task<PlanDto> CreatePlanAsync(CreatePlanDto dto)
@@ -100,12 +115,12 @@ namespace FoodieDatePlanner.Application.Services
                 PlanTime = planTime,
                 Notes = dto.Notes,
                 Status = Domain.Enums.PlanStatus.SapDi,
-                CreatedBy = dto.CoupleId, // TODO: Get from authenticated user
+                CreatedBy = dto.CreatedBy,
                 CreatedAt = DateTime.UtcNow
             };
 
             var createdPlan = await _planRepository.AddAsync(plan);
-            return MapToDto(createdPlan);
+            return await MapToDtoAsync(createdPlan);
         }
 
         public async Task<PlanDto?> UpdatePlanAsync(int id, UpdatePlanDto dto)
@@ -146,7 +161,7 @@ namespace FoodieDatePlanner.Application.Services
             }
 
             var updatedPlan = await _planRepository.UpdateAsync(plan);
-            return MapToDto(updatedPlan);
+            return await MapToDtoAsync(updatedPlan);
         }
 
         public async Task<bool> DeleteAsync(int id)
@@ -162,7 +177,7 @@ namespace FoodieDatePlanner.Application.Services
 
             plan.Status = Domain.Enums.PlanStatus.DaDi;
             var updatedPlan = await _planRepository.UpdateAsync(plan);
-            return MapToDto(updatedPlan);
+            return await MapToDtoAsync(updatedPlan);
         }
 
         public async Task<PlanDto?> MarkAsCancelledAsync(int id)
@@ -173,7 +188,7 @@ namespace FoodieDatePlanner.Application.Services
 
             plan.Status = Domain.Enums.PlanStatus.Huy;
             var updatedPlan = await _planRepository.UpdateAsync(plan);
-            return MapToDto(updatedPlan);
+            return await MapToDtoAsync(updatedPlan);
         }
 
         public async Task<int?> RandomRestaurantAsync(int coupleId)
@@ -198,16 +213,19 @@ namespace FoodieDatePlanner.Application.Services
             return await _planRepository.DeleteAsync(id);
         }
 
-        private static PlanDto MapToDto(Plan plan)
+        private async Task<PlanDto> MapToDtoAsync(Plan plan)
         {
+            // Load restaurant data separately
+            var restaurant = await _restaurantRepository.GetByIdAsync(plan.RestaurantId);
+            
             return new PlanDto
             {
                 Id = plan.Id,
                 CoupleId = plan.CoupleId,
                 RestaurantId = plan.RestaurantId,
-                RestaurantName = plan.Restaurant?.Name ?? string.Empty,
-                RestaurantAddress = plan.Restaurant?.Address,
-                RestaurantPhone = plan.Restaurant?.Phone,
+                RestaurantName = restaurant?.Name ?? string.Empty,
+                RestaurantAddress = restaurant?.Address,
+                RestaurantPhone = restaurant?.Phone,
                 PlanDate = plan.PlanDate,
                 PlanTime = plan.PlanTime?.ToString(@"hh\:mm"),
                 Notes = plan.Notes,
