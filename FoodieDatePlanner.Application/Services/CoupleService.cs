@@ -66,12 +66,8 @@ public class CoupleService : ICoupleService
 
     public async Task<CoupleDetailDto> GetCoupleByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
-        var couple = await _coupleRepository.GetByUserIdAsync(userId, cancellationToken);
+        var couple = await _coupleRepository.GetActiveByUserIdAsync(userId, cancellationToken);
         if (couple == null)
-            throw new NotFoundException("Couple", userId);
-
-        // Chỉ trả về couple nếu status = Active
-        if (couple.Status != CoupleStatus.Active)
             throw new NotFoundException("Couple", userId);
 
         return MapToCoupleDetailDto(couple);
@@ -104,8 +100,8 @@ public class CoupleService : ICoupleService
 
     public async Task<InvitationResponseDto> SendInvitationAsync(int userId, InvitationDto dto, CancellationToken cancellationToken = default)
     {
-        // Kiểm tra user hiện tại đã có couple chưa
-        if (await _coupleRepository.UserHasCoupleAsync(userId, cancellationToken))
+        // Chỉ chặn khi user đã có couple Active
+        if (await _coupleRepository.UserHasActiveCoupleAsync(userId, cancellationToken))
         {
             return new InvitationResponseDto
             {
@@ -125,13 +121,35 @@ public class CoupleService : ICoupleService
             };
         }
 
-        // Kiểm tra partner đã có couple chưa
-        if (await _coupleRepository.UserHasCoupleAsync(partner.Id, cancellationToken))
+        // Chỉ chặn khi partner đã có couple Active
+        if (await _coupleRepository.UserHasActiveCoupleAsync(partner.Id, cancellationToken))
         {
             return new InvitationResponseDto
             {
                 Success = false,
                 Message = "Đối phương đã có cặp đôi"
+            };
+        }
+
+        // Không cho gửi trùng nếu đã có pending cùng cặp (userId -> partner.Id)
+        var existingPending = await _coupleRepository.GetPendingInvitationBetweenUsersAsync(userId, partner.Id, cancellationToken);
+        if (existingPending != null)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Bạn đã gửi lời mời trước đó. Vui lòng chờ đối phương phản hồi."
+            };
+        }
+
+        // Xử lý mời chéo: nếu đối phương đã gửi pending cho mình thì yêu cầu mình phản hồi, không tự tạo pending mới
+        var reversePending = await _coupleRepository.GetPendingInvitationBetweenUsersAsync(partner.Id, userId, cancellationToken);
+        if (reversePending != null)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Người này đã gửi lời mời cho bạn. Vui lòng vào Hồ sơ để chấp nhận hoặc từ chối."
             };
         }
 
@@ -244,24 +262,26 @@ public class CoupleService : ICoupleService
 
     public async Task<CoupleDetailDto?> GetPendingInvitationAsync(int userId, CancellationToken cancellationToken = default)
     {
-        var couple = await _coupleRepository.GetByUserIdAsync(userId, cancellationToken);
-        
-        // Chỉ trả về nếu user là User2 (người được mời) và status = Pending
-        if (couple == null || couple.User2Id != userId || couple.Status != CoupleStatus.Pending)
-            return null;
-
-        return MapToCoupleDetailDto(couple);
+        var couple = await _coupleRepository.GetLatestPendingReceivedInvitationAsync(userId, cancellationToken);
+        return couple == null ? null : MapToCoupleDetailDto(couple);
     }
 
     public async Task<CoupleDetailDto?> GetSentInvitationAsync(int userId, CancellationToken cancellationToken = default)
     {
-        var couple = await _coupleRepository.GetByUserIdAsync(userId, cancellationToken);
-        
-        // Chỉ trả về nếu user là User1 (người gửi) và status = Pending hoặc Rejected
-        if (couple == null || couple.User1Id != userId || (couple.Status != CoupleStatus.Pending && couple.Status != CoupleStatus.Rejected))
-            return null;
+        var couple = await _coupleRepository.GetLatestSentInvitationAsync(userId, cancellationToken);
+        return couple == null ? null : MapToCoupleDetailDto(couple);
+    }
 
-        return MapToCoupleDetailDto(couple);
+    public async Task<List<CoupleDetailDto>> GetPendingInvitationsAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var couples = await _coupleRepository.GetPendingReceivedInvitationsAsync(userId, cancellationToken);
+        return couples.Select(MapToCoupleDetailDto).ToList();
+    }
+
+    public async Task<List<CoupleDetailDto>> GetSentInvitationsAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var couples = await _coupleRepository.GetSentInvitationsAsync(userId, cancellationToken);
+        return couples.Select(MapToCoupleDetailDto).ToList();
     }
 
     public async Task<InvitationResponseDto> CancelInvitationAsync(int userId, int coupleId, CancellationToken cancellationToken = default)

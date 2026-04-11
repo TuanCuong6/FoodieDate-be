@@ -203,6 +203,38 @@ public class CoupleController : ControllerBase
         }
     }
 
+    [HttpGet("pending-invitations/{userId}")]
+    public async Task<ActionResult<ApiResponse<List<CoupleDetailDto>>>> GetPendingInvitations(
+        int userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var invitations = await _coupleService.GetPendingInvitationsAsync(userId, cancellationToken);
+            return Ok(ApiResponse<List<CoupleDetailDto>>.SuccessResponse(invitations));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting pending invitations");
+            return StatusCode(500, ApiResponse<List<CoupleDetailDto>>.ErrorResponse("Đã có lỗi xảy ra"));
+        }
+    }
+
+    [HttpGet("sent-invitations/{userId}")]
+    public async Task<ActionResult<ApiResponse<List<CoupleDetailDto>>>> GetSentInvitations(
+        int userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var invitations = await _coupleService.GetSentInvitationsAsync(userId, cancellationToken);
+            return Ok(ApiResponse<List<CoupleDetailDto>>.SuccessResponse(invitations));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting sent invitations");
+            return StatusCode(500, ApiResponse<List<CoupleDetailDto>>.ErrorResponse("Đã có lỗi xảy ra"));
+        }
+    }
+
     /// <summary>
     /// Chấp nhận lời mời kết nối
     /// </summary>

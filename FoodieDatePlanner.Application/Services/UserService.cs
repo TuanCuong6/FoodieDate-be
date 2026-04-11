@@ -26,7 +26,7 @@ public class UserService : IUserService
         if (user == null)
             throw new NotFoundException("User", userId);
 
-        var hasCouple = await _coupleRepository.UserHasCoupleAsync(userId, cancellationToken);
+        var hasCouple = await _coupleRepository.UserHasActiveCoupleAsync(userId, cancellationToken);
 
         return new UserProfileDto
         {
@@ -71,7 +71,7 @@ public class UserService : IUserService
         await _userRepository.UpdateAsync(user, cancellationToken);
         await _userRepository.SaveChangesAsync(cancellationToken);
 
-        var hasCouple = await _coupleRepository.UserHasCoupleAsync(userId, cancellationToken);
+        var hasCouple = await _coupleRepository.UserHasActiveCoupleAsync(userId, cancellationToken);
 
         return new UserProfileDto
         {
