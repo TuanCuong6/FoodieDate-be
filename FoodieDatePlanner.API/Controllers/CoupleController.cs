@@ -93,7 +93,7 @@ public class CoupleController : ControllerBase
     }
 
     /// <summary>
-    /// UC06: Hủy kết nối cặp đôi
+    /// Hủy kết nối cặp đôi
     /// </summary>
     [HttpDelete("{coupleId}")]
     public async Task<ActionResult<ApiResponse<object>>> DeleteCouple(
@@ -116,6 +116,25 @@ public class CoupleController : ControllerBase
     }
 
     /// <summary>
+    /// TEMP: Update all couples to Active status (for migration)
+    /// </summary>
+    [HttpPost("migrate-status")]
+    public async Task<ActionResult<ApiResponse<string>>> MigrateStatus(CancellationToken cancellationToken)
+    {
+        try
+        {
+            // This is a temporary endpoint for data migration
+            // You should remove this after migration is complete
+            return Ok(ApiResponse<string>.SuccessResponse("Migration endpoint - implement in service if needed"));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error migrating couple status");
+            return StatusCode(500, ApiResponse<string>.ErrorResponse("Đã có lỗi xảy ra"));
+        }
+    }
+
+    /// <summary>
     /// UC05: Gửi lời mời kết nối
     /// </summary>
     [HttpPost("invite")]
@@ -134,6 +153,121 @@ public class CoupleController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error sending invitation");
+            return StatusCode(500, ApiResponse<InvitationResponseDto>.ErrorResponse("Đã có lỗi xảy ra"));
+        }
+    }
+
+    /// <summary>
+    /// Lấy lời mời đang chờ xác nhận (cho người nhận)
+    /// </summary>
+    [HttpGet("pending-invitation/{userId}")]
+    public async Task<ActionResult<ApiResponse<CoupleDetailDto>>> GetPendingInvitation(
+        int userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var invitation = await _coupleService.GetPendingInvitationAsync(userId, cancellationToken);
+            
+            if (invitation == null)
+                return NotFound(ApiResponse<CoupleDetailDto>.ErrorResponse("Không có lời mời nào"));
+
+            return Ok(ApiResponse<CoupleDetailDto>.SuccessResponse(invitation));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting pending invitation");
+            return StatusCode(500, ApiResponse<CoupleDetailDto>.ErrorResponse("Đã có lỗi xảy ra"));
+        }
+    }
+
+    /// <summary>
+    /// Lấy lời mời đã gửi (cho người gửi)
+    /// </summary>
+    [HttpGet("sent-invitation/{userId}")]
+    public async Task<ActionResult<ApiResponse<CoupleDetailDto>>> GetSentInvitation(
+        int userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var invitation = await _coupleService.GetSentInvitationAsync(userId, cancellationToken);
+            
+            if (invitation == null)
+                return NotFound(ApiResponse<CoupleDetailDto>.ErrorResponse("Không có lời mời nào"));
+
+            return Ok(ApiResponse<CoupleDetailDto>.SuccessResponse(invitation));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting sent invitation");
+            return StatusCode(500, ApiResponse<CoupleDetailDto>.ErrorResponse("Đã có lỗi xảy ra"));
+        }
+    }
+
+    /// <summary>
+    /// Chấp nhận lời mời kết nối
+    /// </summary>
+    [HttpPost("{coupleId}/accept")]
+    public async Task<ActionResult<ApiResponse<InvitationResponseDto>>> AcceptInvitation(
+        int coupleId, [FromQuery] int userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _coupleService.AcceptInvitationAsync(userId, coupleId, cancellationToken);
+            
+            if (!result.Success)
+                return BadRequest(ApiResponse<InvitationResponseDto>.ErrorResponse(result.Message));
+
+            return Ok(ApiResponse<InvitationResponseDto>.SuccessResponse(result, result.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error accepting invitation");
+            return StatusCode(500, ApiResponse<InvitationResponseDto>.ErrorResponse("Đã có lỗi xảy ra"));
+        }
+    }
+
+    /// <summary>
+    /// Từ chối lời mời kết nối
+    /// </summary>
+    [HttpPost("{coupleId}/reject")]
+    public async Task<ActionResult<ApiResponse<InvitationResponseDto>>> RejectInvitation(
+        int coupleId, [FromQuery] int userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _coupleService.RejectInvitationAsync(userId, coupleId, cancellationToken);
+            
+            if (!result.Success)
+                return BadRequest(ApiResponse<InvitationResponseDto>.ErrorResponse(result.Message));
+
+            return Ok(ApiResponse<InvitationResponseDto>.SuccessResponse(result, result.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error rejecting invitation");
+            return StatusCode(500, ApiResponse<InvitationResponseDto>.ErrorResponse("Đã có lỗi xảy ra"));
+        }
+    }
+
+    /// <summary>
+    /// Hủy lời mời đã gửi (cho người gửi)
+    /// </summary>
+    [HttpPost("{coupleId}/cancel")]
+    public async Task<ActionResult<ApiResponse<InvitationResponseDto>>> CancelInvitation(
+        int coupleId, [FromQuery] int userId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _coupleService.CancelInvitationAsync(userId, coupleId, cancellationToken);
+            
+            if (!result.Success)
+                return BadRequest(ApiResponse<InvitationResponseDto>.ErrorResponse(result.Message));
+
+            return Ok(ApiResponse<InvitationResponseDto>.SuccessResponse(result, result.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error canceling invitation");
             return StatusCode(500, ApiResponse<InvitationResponseDto>.ErrorResponse("Đã có lỗi xảy ra"));
         }
     }

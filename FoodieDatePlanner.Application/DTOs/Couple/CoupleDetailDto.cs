@@ -1,3 +1,5 @@
+using FoodieDatePlanner.Domain.Enums;
+
 namespace FoodieDatePlanner.Application.DTOs.Couple;
 
 /// <summary>
@@ -9,6 +11,7 @@ public class CoupleDetailDto
     public int User1Id { get; set; }
     public int User2Id { get; set; }
     public string? CoupleName { get; set; }
+    public CoupleStatus Status { get; set; }
     public DateTime CreatedAt { get; set; }
     
     // Thông tin user

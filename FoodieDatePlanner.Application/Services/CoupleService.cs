@@ -2,6 +2,7 @@ using AutoMapper;
 using FoodieDatePlanner.Application.DTOs.Couple;
 using FoodieDatePlanner.Application.Interfaces;
 using FoodieDatePlanner.Domain.Entities;
+using FoodieDatePlanner.Domain.Enums;
 using FoodieDatePlanner.Domain.Exceptions;
 
 namespace FoodieDatePlanner.Application.Services;
@@ -50,7 +51,8 @@ public class CoupleService : ICoupleService
         {
             User1Id = dto.User1Id,
             User2Id = dto.User2Id,
-            CoupleName = dto.CoupleName
+            CoupleName = dto.CoupleName,
+            Status = CoupleStatus.Active
         };
 
         await _coupleRepository.AddAsync(couple, cancellationToken);
@@ -59,26 +61,7 @@ public class CoupleService : ICoupleService
         // Load lại với users
         var createdCouple = await _coupleRepository.GetByIdWithUsersAsync(couple.Id, cancellationToken);
         
-        return new CoupleDetailDto
-        {
-            Id = createdCouple!.Id,
-            User1Id = createdCouple.User1Id,
-            User2Id = createdCouple.User2Id,
-            CoupleName = createdCouple.CoupleName,
-            CreatedAt = createdCouple.CreatedAt,
-            User1 = new UserInfoDto
-            {
-                Id = createdCouple.User1.Id,
-                Name = createdCouple.User1.Name,
-                Email = createdCouple.User1.Email
-            },
-            User2 = new UserInfoDto
-            {
-                Id = createdCouple.User2.Id,
-                Name = createdCouple.User2.Name,
-                Email = createdCouple.User2.Email
-            }
-        };
+        return MapToCoupleDetailDto(createdCouple!);
     }
 
     public async Task<CoupleDetailDto> GetCoupleByUserIdAsync(int userId, CancellationToken cancellationToken = default)
@@ -87,26 +70,11 @@ public class CoupleService : ICoupleService
         if (couple == null)
             throw new NotFoundException("Couple", userId);
 
-        return new CoupleDetailDto
-        {
-            Id = couple.Id,
-            User1Id = couple.User1Id,
-            User2Id = couple.User2Id,
-            CoupleName = couple.CoupleName,
-            CreatedAt = couple.CreatedAt,
-            User1 = new UserInfoDto
-            {
-                Id = couple.User1.Id,
-                Name = couple.User1.Name,
-                Email = couple.User1.Email
-            },
-            User2 = new UserInfoDto
-            {
-                Id = couple.User2.Id,
-                Name = couple.User2.Name,
-                Email = couple.User2.Email
-            }
-        };
+        // Chỉ trả về couple nếu status = Active
+        if (couple.Status != CoupleStatus.Active)
+            throw new NotFoundException("Couple", userId);
+
+        return MapToCoupleDetailDto(couple);
     }
 
     public async Task<CoupleDetailDto> UpdateCoupleAsync(int coupleId, UpdateCoupleDto dto, CancellationToken cancellationToken = default)
@@ -121,26 +89,7 @@ public class CoupleService : ICoupleService
         await _coupleRepository.UpdateAsync(couple, cancellationToken);
         await _coupleRepository.SaveChangesAsync(cancellationToken);
 
-        return new CoupleDetailDto
-        {
-            Id = couple.Id,
-            User1Id = couple.User1Id,
-            User2Id = couple.User2Id,
-            CoupleName = couple.CoupleName,
-            CreatedAt = couple.CreatedAt,
-            User1 = new UserInfoDto
-            {
-                Id = couple.User1.Id,
-                Name = couple.User1.Name,
-                Email = couple.User1.Email
-            },
-            User2 = new UserInfoDto
-            {
-                Id = couple.User2.Id,
-                Name = couple.User2.Name,
-                Email = couple.User2.Email
-            }
-        };
+        return MapToCoupleDetailDto(couple);
     }
 
     public async Task DeleteCoupleAsync(int coupleId, CancellationToken cancellationToken = default)
@@ -186,20 +135,190 @@ public class CoupleService : ICoupleService
             };
         }
 
-        // Tạo couple ngay (simplified version - không cần invitation code)
-        var createDto = new CreateCoupleDto
+        // Tạo couple với status Pending
+        var couple = new Couple
         {
             User1Id = userId,
             User2Id = partner.Id,
-            CoupleName = dto.CoupleName
+            CoupleName = dto.CoupleName,
+            Status = CoupleStatus.Pending
         };
 
-        await CreateCoupleAsync(createDto, cancellationToken);
+        await _coupleRepository.AddAsync(couple, cancellationToken);
+        await _coupleRepository.SaveChangesAsync(cancellationToken);
 
         return new InvitationResponseDto
         {
             Success = true,
-            Message = "Đã tạo cặp đôi thành công"
+            Message = "Đã gửi lời mời thành công. Đang chờ đối phương xác nhận."
+        };
+    }
+
+    public async Task<InvitationResponseDto> AcceptInvitationAsync(int userId, int coupleId, CancellationToken cancellationToken = default)
+    {
+        var couple = await _coupleRepository.GetByIdWithUsersAsync(coupleId, cancellationToken);
+        if (couple == null)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Không tìm thấy lời mời"
+            };
+        }
+
+        // Kiểm tra user có phải là User2 không (người được mời)
+        if (couple.User2Id != userId)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Bạn không có quyền xác nhận lời mời này"
+            };
+        }
+
+        // Kiểm tra status
+        if (couple.Status != CoupleStatus.Pending)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Lời mời này đã được xử lý"
+            };
+        }
+
+        // Chuyển status thành Active
+        couple.Status = CoupleStatus.Active;
+        await _coupleRepository.UpdateAsync(couple, cancellationToken);
+        await _coupleRepository.SaveChangesAsync(cancellationToken);
+
+        return new InvitationResponseDto
+        {
+            Success = true,
+            Message = "Đã chấp nhận lời mời. Chúc mừng bạn đã có cặp đôi!"
+        };
+    }
+
+    public async Task<InvitationResponseDto> RejectInvitationAsync(int userId, int coupleId, CancellationToken cancellationToken = default)
+    {
+        var couple = await _coupleRepository.GetByIdAsync(coupleId, cancellationToken);
+        if (couple == null)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Không tìm thấy lời mời"
+            };
+        }
+
+        // Kiểm tra user có phải là User2 không (người được mời)
+        if (couple.User2Id != userId)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Bạn không có quyền từ chối lời mời này"
+            };
+        }
+
+        // Kiểm tra status
+        if (couple.Status != CoupleStatus.Pending)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Lời mời này đã được xử lý"
+            };
+        }
+
+        // Set status = Rejected thay vì xóa
+        couple.Status = CoupleStatus.Rejected;
+        await _coupleRepository.UpdateAsync(couple, cancellationToken);
+        await _coupleRepository.SaveChangesAsync(cancellationToken);
+
+        return new InvitationResponseDto
+        {
+            Success = true,
+            Message = "Đã từ chối lời mời"
+        };
+    }
+
+    public async Task<CoupleDetailDto?> GetPendingInvitationAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var couple = await _coupleRepository.GetByUserIdAsync(userId, cancellationToken);
+        
+        // Chỉ trả về nếu user là User2 (người được mời) và status = Pending
+        if (couple == null || couple.User2Id != userId || couple.Status != CoupleStatus.Pending)
+            return null;
+
+        return MapToCoupleDetailDto(couple);
+    }
+
+    public async Task<CoupleDetailDto?> GetSentInvitationAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var couple = await _coupleRepository.GetByUserIdAsync(userId, cancellationToken);
+        
+        // Chỉ trả về nếu user là User1 (người gửi) và status = Pending hoặc Rejected
+        if (couple == null || couple.User1Id != userId || (couple.Status != CoupleStatus.Pending && couple.Status != CoupleStatus.Rejected))
+            return null;
+
+        return MapToCoupleDetailDto(couple);
+    }
+
+    public async Task<InvitationResponseDto> CancelInvitationAsync(int userId, int coupleId, CancellationToken cancellationToken = default)
+    {
+        var couple = await _coupleRepository.GetByIdAsync(coupleId, cancellationToken);
+        if (couple == null)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Không tìm thấy lời mời"
+            };
+        }
+
+        // Kiểm tra user có phải là User1 không (người gửi)
+        if (couple.User1Id != userId)
+        {
+            return new InvitationResponseDto
+            {
+                Success = false,
+                Message = "Bạn không có quyền hủy lời mời này"
+            };
+        }
+
+        // Xóa couple
+        await _coupleRepository.DeleteAsync(couple, cancellationToken);
+        await _coupleRepository.SaveChangesAsync(cancellationToken);
+
+        return new InvitationResponseDto
+        {
+            Success = true,
+            Message = "Đã hủy lời mời"
+        };
+    }
+
+    private CoupleDetailDto MapToCoupleDetailDto(Couple couple)
+    {
+        return new CoupleDetailDto
+        {
+            Id = couple.Id,
+            User1Id = couple.User1Id,
+            User2Id = couple.User2Id,
+            CoupleName = couple.CoupleName,
+            Status = couple.Status,
+            CreatedAt = couple.CreatedAt,
+            User1 = new UserInfoDto
+            {
+                Id = couple.User1.Id,
+                Name = couple.User1.Name,
+                Email = couple.User1.Email
+            },
+            User2 = new UserInfoDto
+            {
+                Id = couple.User2.Id,
+                Name = couple.User2.Name,
+                Email = couple.User2.Email
+            }
         };
     }
 }
